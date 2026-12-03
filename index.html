@@ -16,15 +16,16 @@
       font-size:16px; border:0; text-decoration:none; }
     #openSafari { background:#16a34a; color:#fff; }
     #copyLink { background:#e5e7eb; color:#111; }
+    #hint { font-size:13px; color:#666; margin-top:16px; }
   </style>
 </head>
 <body>
-  <!-- กล่องแจ้งเตือนสำหรับ FB/IG บน iPhone -->
   <div id="iabWarn">
     <h3>กรุณาเปิดใน Safari</h3>
-    <p>แตะ ••• มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์ภายนอก"</p>
+    <p>กดปุ่มด้านล่างเพื่อเปิดหน้าลงชื่อใน Safari</p>
     <a id="openSafari">เปิดใน Safari</a>
     <button id="copyLink">คัดลอกลิงก์</button>
+    <p id="hint">หากกดแล้วไม่เปิด ให้แตะ ••• มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์ภายนอก"</p>
   </div>
 
   <iframe id="app" allow="clipboard-write"></iframe>
@@ -34,21 +35,38 @@
     var APP_URL = "https://script.google.com/macros/s/AKfycbyqR3lJbv_AV5oVkzmN62Gz7IxewHxdHy2qelcnGcdtE3sil-L0jJp05RqUDwjnP05Z2A/exec";
     var ua = navigator.userAgent || '';
     var isIOS = /iPhone|iPad|iPod/i.test(ua);
-    var isMeta = /FBAN|FBAV|FB_IAB|Instagram/i.test(ua);
+    var isIG  = /Instagram/i.test(ua);
+    var isFB  = /FBAN|FBAV|FB_IAB/i.test(ua);
 
-    if (isIOS && isMeta) {
-      var url = location.href;
-      document.getElementById('app').remove(); // ไม่โหลด iframe
-      document.getElementById('iabWarn').style.display = 'flex';
-      document.getElementById('openSafari').href = 'x-safari-' + url;
-      document.getElementById('copyLink').onclick = function () {
-        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
-          .then(function(){ alert('คัดลอกแล้ว นำไปวางใน Safari ได้เลย'); })
-          .catch(function(){ prompt('คัดลอกลิงก์นี้:', url); });
-      };
-    } else {
-      document.getElementById('app').src = APP_URL; // เบราว์เซอร์อื่นโหลดตามปกติ
+    if (!(isIOS && (isIG || isFB))) {
+      document.getElementById('app').src = APP_URL;   // เบราว์เซอร์อื่นโหลดปกติ
+      return;
     }
+
+    document.getElementById('app').remove();
+    document.getElementById('iabWarn').style.display = 'flex';
+
+    var url = location.href;
+    // IG ใช้ instagram://extbrowser, FB ใช้ x-safari-
+    var escapeUrl = isIG
+      ? 'instagram://extbrowser/?url=' + encodeURIComponent(url)
+      : 'x-safari-' + url;
+
+    document.getElementById('openSafari').href = escapeUrl;
+
+    // IG: ลองเปิดอัตโนมัติทันทีด้วย meta refresh
+    if (isIG) {
+      var m = document.createElement('meta');
+      m.httpEquiv = 'refresh';
+      m.content = '0;url=' + escapeUrl;
+      document.head.appendChild(m);
+    }
+
+    document.getElementById('copyLink').onclick = function () {
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+        .then(function(){ alert('คัดลอกแล้ว นำไปวางใน Safari ได้เลย'); })
+        .catch(function(){ prompt('คัดลอกลิงก์นี้:', url); });
+    };
   })();
   </script>
 </body>
